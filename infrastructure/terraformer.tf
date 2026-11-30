@@ -2,9 +2,9 @@
 # Terraform CI service accounts (created by getsentry/security-as-code)
 # ---------------------------------------------------------------------------
 # These bindings give the CI terraformers the access they need to manage this
-# stack. Terraform manages them itself, so a project owner must grant the
-# apply SA the roles below (including projectIamAdmin and iam.roleAdmin)
-# before the first CI apply:
+# stack. Terraform manages them itself, so a project owner must grant both
+# SAs the roles below once (the apply SA's include projectIamAdmin and
+# iam.roleAdmin) before the first CI plan/apply:
 #
 #   gcloud projects add-iam-policy-binding <PROJECT_ID> \
 #     --member="serviceAccount:<APPLY_SA_EMAIL>" \
@@ -32,6 +32,7 @@ locals {
   tf_plan_roles = [
     "roles/viewer",               # read resource metadata
     "roles/iam.securityReviewer", # read IAM policies on project, buckets, secrets, functions, SAs
+    "roles/storage.bucketViewer", # read bucket metadata (roles/viewer lacks storage.buckets.get)
   ]
 }
 

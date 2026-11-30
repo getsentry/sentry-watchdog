@@ -95,7 +95,7 @@ Resources managed outside of this repo:
 | Service accounts `sentry-watchdog-tf-plan` / `sentry-watchdog-tf-apply` `@sac-prod-sa.iam.gserviceaccount.com` | [security-as-code](https://github.com/getsentry/security-as-code) |
 | Workload Identity Provider (repo variables `WIF_PROVIDER`, `WIF_PLAN_SERVICE_ACCOUNT`, `WIF_APPLY_SERVICE_ACCOUNT`) | [security-as-code](https://github.com/getsentry/security-as-code) |
 
-The project roles for both service accounts are managed in [`infrastructure/terraformer.tf`](infrastructure/terraformer.tf). Because Terraform grants them itself, a project owner has to grant the apply SA those roles once before the first CI apply.
+The project roles for both service accounts are managed in [`infrastructure/terraformer.tf`](infrastructure/terraformer.tf). Because Terraform grants them itself, a project owner has to grant both SAs those roles once before the first CI plan and apply.
 
 To run Terraform locally, authenticate as the terraformer first, e.g. with [sudo-gcp](https://github.com/getsentry/sudo-gcp) or `eval "$(sac-terraform-auth sentry-watchdog-tf-apply@sac-prod-sa.iam.gserviceaccount.com)"`, then:
 
