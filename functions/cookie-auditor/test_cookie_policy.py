@@ -44,6 +44,62 @@ def test_cloudflare_cookies_are_allowed_on_any_domain():
     assert identify_unknown_cookies(KNOWN, found) == {}
 
 
+def test_awsalbcors_is_allowed_on_sequel_io_and_subdomains():
+    found = {
+        "cookies": {
+            "AWSALBCORS/sequel.io": ["https://sentry.io/resources/webinar/"],
+            "AWSALBCORS/api.sequel.io": ["https://sentry.io/resources/webinar/"],
+        }
+    }
+
+    assert identify_unknown_cookies(KNOWN, found) == {}
+
+
+def test_awsalbcors_is_flagged_on_other_domains():
+    found = {
+        "cookies": {
+            "AWSALBCORS/sentry.io": ["https://sentry.io/"],
+            "AWSALBCORS/notsequel.io": ["https://sentry.io/"],
+            "AWSALBCORS/evilsequel.io": ["https://sentry.io/"],
+        }
+    }
+
+    unknown = identify_unknown_cookies(KNOWN, found)
+
+    assert set(unknown["cookies"]) == {
+        "AWSALBCORS/sentry.io",
+        "AWSALBCORS/notsequel.io",
+        "AWSALBCORS/evilsequel.io",
+    }
+
+
+def test_player_clearance_is_allowed_on_vimeo_subdomains():
+    found = {
+        "cookies": {
+            "player_clearance/player.vimeo.com": ["https://sentry.io/lp/mims/"],
+            "player_clearance/vimeo.com": ["https://sentry.io/product/profiling/"],
+        }
+    }
+
+    assert identify_unknown_cookies(KNOWN, found) == {}
+
+
+def test_player_clearance_is_flagged_on_other_domains():
+    found = {
+        "cookies": {
+            "player_clearance/sentry.io": ["https://sentry.io/"],
+            "player_clearance/notvimeo.com": ["https://sentry.io/"],
+        }
+    }
+
+    unknown = identify_unknown_cookies(KNOWN, found)
+
+    assert set(unknown["cookies"]) == {
+        "player_clearance/sentry.io",
+        "player_clearance/notvimeo.com",
+    }
+
+
 def test_similar_cookie_names_are_not_exempt():
     found = {
         "cookies": {
