@@ -10,6 +10,9 @@ permissions: {}
 jobs:
   plan:
     name: tf plan
+    # Only same-repo PRs get the plan SA; fork PRs never run PR-controlled
+    # Terraform with GCP credentials.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
