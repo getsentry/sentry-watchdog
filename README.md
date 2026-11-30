@@ -110,8 +110,15 @@ terraform apply \
   -target=google_project_iam_member.deploy_sa \
   -target=google_project_iam_member.deploy_sa_secret_manager \
   -target=google_project_iam_member.deploy_sa_project_iam_admin \
-  -target=google_storage_bucket_iam_member.deploy_sa_buckets
+  -target=google_storage_bucket_iam_member.deploy_sa_buckets \
+  -target=module.infrastructure.google_project_iam_custom_role.tf_secret_manager \
+  -target=module.infrastructure.google_project_iam_member.tf_apply \
+  -target=module.infrastructure.google_project_iam_member.tf_apply_secret_manager \
+  -target=module.infrastructure.google_project_iam_member.tf_plan \
+  -target=module.infrastructure.google_storage_bucket_iam_member.tf_plan_staging_bucket_read
 ```
+
+The `module.infrastructure` targets move the grants applied from the earlier `infrastructure/terraformer.tf` (see [`moved.tf`](moved.tf)) and remove the broader ones it had. Drop them together with `moved.tf`. A targeted apply is needed because project Owner cannot read objects in the uniform-access staging bucket, so a full apply as Owner fails on the function source zips.
 
 To run Terraform locally, authenticate as the terraformer first, e.g. with [sudo-gcp](https://github.com/getsentry/sudo-gcp) or `eval "$(sac-terraform-auth sentry-watchdog-tf-apply@sac-prod-sa.iam.gserviceaccount.com)"`, then:
 
