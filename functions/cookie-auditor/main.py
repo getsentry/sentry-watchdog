@@ -48,6 +48,7 @@ def is_allowed_any_domain_cookie(key):
 
 ALLOWED_DOMAIN_SCOPED_COOKIES = {
     "AWSALBCORS": "sequel.io",
+    "player_clearance": "vimeo.com",
 }
 
 

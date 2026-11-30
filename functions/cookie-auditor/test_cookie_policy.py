@@ -73,6 +73,33 @@ def test_awsalbcors_is_flagged_on_other_domains():
     }
 
 
+def test_player_clearance_is_allowed_on_vimeo_subdomains():
+    found = {
+        "cookies": {
+            "player_clearance/player.vimeo.com": ["https://sentry.io/lp/mims/"],
+            "player_clearance/vimeo.com": ["https://sentry.io/product/profiling/"],
+        }
+    }
+
+    assert identify_unknown_cookies(KNOWN, found) == {}
+
+
+def test_player_clearance_is_flagged_on_other_domains():
+    found = {
+        "cookies": {
+            "player_clearance/sentry.io": ["https://sentry.io/"],
+            "player_clearance/notvimeo.com": ["https://sentry.io/"],
+        }
+    }
+
+    unknown = identify_unknown_cookies(KNOWN, found)
+
+    assert set(unknown["cookies"]) == {
+        "player_clearance/sentry.io",
+        "player_clearance/notvimeo.com",
+    }
+
+
 def test_similar_cookie_names_are_not_exempt():
     found = {
         "cookies": {
