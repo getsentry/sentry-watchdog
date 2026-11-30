@@ -46,12 +46,30 @@ def is_allowed_any_domain_cookie(key):
     return cookie_name in ALLOWED_ANY_DOMAIN_COOKIES
 
 
+ALLOWED_DOMAIN_SCOPED_COOKIES = {
+    "AWSALBCORS": "sequel.io",
+}
+
+
+def _domain_matches(host, base_domain):
+    return host == base_domain or host.endswith("." + base_domain)
+
+
+def is_allowed_domain_scoped_cookie(key):
+    cookie_name, _, host = key.partition("/")
+    base_domain = ALLOWED_DOMAIN_SCOPED_COOKIES.get(cookie_name)
+    return base_domain is not None and _domain_matches(host, base_domain)
+
+
 def identify_unknown_cookies(known_cookies, cookie_found):
     unknown_cookies = {}
     for category, category_data in cookie_found.items():
         if category:
             for key, pages in category_data.items():
-                if category == "cookies" and is_allowed_any_domain_cookie(key):
+                if category == "cookies" and (
+                    is_allowed_any_domain_cookie(key)
+                    or is_allowed_domain_scoped_cookie(key)
+                ):
                     continue
                 if key not in known_cookies[category]:
                     if category not in unknown_cookies:

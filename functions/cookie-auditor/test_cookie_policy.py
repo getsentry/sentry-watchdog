@@ -44,6 +44,35 @@ def test_cloudflare_cookies_are_allowed_on_any_domain():
     assert identify_unknown_cookies(KNOWN, found) == {}
 
 
+def test_awsalbcors_is_allowed_on_sequel_io_and_subdomains():
+    found = {
+        "cookies": {
+            "AWSALBCORS/sequel.io": ["https://sentry.io/resources/webinar/"],
+            "AWSALBCORS/api.sequel.io": ["https://sentry.io/resources/webinar/"],
+        }
+    }
+
+    assert identify_unknown_cookies(KNOWN, found) == {}
+
+
+def test_awsalbcors_is_flagged_on_other_domains():
+    found = {
+        "cookies": {
+            "AWSALBCORS/sentry.io": ["https://sentry.io/"],
+            "AWSALBCORS/notsequel.io": ["https://sentry.io/"],
+            "AWSALBCORS/evilsequel.io": ["https://sentry.io/"],
+        }
+    }
+
+    unknown = identify_unknown_cookies(KNOWN, found)
+
+    assert set(unknown["cookies"]) == {
+        "AWSALBCORS/sentry.io",
+        "AWSALBCORS/notsequel.io",
+        "AWSALBCORS/evilsequel.io",
+    }
+
+
 def test_similar_cookie_names_are_not_exempt():
     found = {
         "cookies": {
