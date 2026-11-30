@@ -5,12 +5,11 @@
 # The apply account (var.terraformer) lives in the sac-prod-sa project. Its
 # access to the state bucket (sac-prod-tf--sentry-watchdog) is managed in
 # security-as-code; everything it needs inside this project is granted here.
-# These grants must be bootstrapped once by a human with Owner on the project.
-# Because the projectIamAdmin grant below is conditioned to a short list of
-# roles, the account cannot change its own roles, the plan account's
-# (planner.tf), or the legacy deploy SA's (infrastructure/permissions.tf): any
-# later edit to those needs a human to apply it, after which the CI apply is a
-# no-op.
+# These grants are applied by a human with Owner on the project. Because the
+# projectIamAdmin grant below is conditioned to a short list of roles, the
+# account cannot change its own roles, the plan account's (planner.tf), or the
+# legacy deploy SA's (infrastructure/permissions.tf): edits to those need a
+# human to apply them, after which the CI apply is a no-op.
 
 locals {
   deploy_sa_member = "serviceAccount:${var.terraformer}"
