@@ -95,7 +95,23 @@ Resources managed outside of this repo:
 | Service accounts `sentry-watchdog-tf-plan` / `sentry-watchdog-tf-apply` `@sac-prod-sa.iam.gserviceaccount.com` | [security-as-code](https://github.com/getsentry/security-as-code) |
 | Workload Identity Provider (repo variables `WIF_PROVIDER`, `WIF_PLAN_SERVICE_ACCOUNT`, `WIF_APPLY_SERVICE_ACCOUNT`) | [security-as-code](https://github.com/getsentry/security-as-code) |
 
-The project roles for both service accounts are managed in [`infrastructure/terraformer.tf`](infrastructure/terraformer.tf). Because Terraform grants them itself, a project owner has to grant both SAs those roles once before the first CI plan and apply.
+The project roles for both service accounts are managed in [`planner.tf`](planner.tf) (read-only custom role, no secret payload access) and [`deployer.tf`](deployer.tf). The apply SA's `projectIamAdmin` is conditioned to the few roles the modules grant to function and pubsub SAs, so it cannot change its own roles, the plan SA's, or the legacy deploy SA's in [`infrastructure/permissions.tf`](infrastructure/permissions.tf). Changes to those files, and new buckets, must be applied once by a project Owner with their own credentials; the next CI apply is then a no-op.
+
+To bootstrap (or apply a change to those files), as a project Owner, using the state-admin SA only for the state bucket:
+
+```
+terraform init -reconfigure \
+  -backend-config="impersonate_service_account=sentry-watchdog-tf-state-admin@sac-prod-sa.iam.gserviceaccount.com"
+terraform apply \
+  -target=google_project_iam_custom_role.tf_plan_reader \
+  -target=google_project_iam_member.plan_sa_reader \
+  -target=google_storage_bucket_iam_member.plan_sa_staging_objects \
+  -target=google_project_iam_custom_role.tf_secret_manager \
+  -target=google_project_iam_member.deploy_sa \
+  -target=google_project_iam_member.deploy_sa_secret_manager \
+  -target=google_project_iam_member.deploy_sa_project_iam_admin \
+  -target=google_storage_bucket_iam_member.deploy_sa_buckets
+```
 
 To run Terraform locally, authenticate as the terraformer first, e.g. with [sudo-gcp](https://github.com/getsentry/sudo-gcp) or `eval "$(sac-terraform-auth sentry-watchdog-tf-apply@sac-prod-sa.iam.gserviceaccount.com)"`, then:
 
