@@ -1,0 +1,42 @@
+name: Terraform Apply
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+# Serialize applies so two quick merges to main don't run overlapping
+# terraform apply runs against the same GCS state lock.
+concurrency:
+  group: terraform-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: tf apply
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: gcp auth (tf apply)
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_APPLY_SERVICE_ACCOUNT }}
+
+      - name: terraform apply
+        uses: dflook/terraform-apply@c2d5b9ce3fefcaefa4bbd484691457ad7842b4a3 # v3.1.3
+        with:
+          auto_approve: true
+          path: .
