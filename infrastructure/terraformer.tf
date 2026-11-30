@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------
 # These bindings give the CI terraformers the access they need to manage this
 # stack. Terraform manages them itself, so a project owner must grant the
-# apply SA `roles/resourcemanager.projectIamAdmin` (plus the roles below)
+# apply SA the roles below (including projectIamAdmin and iam.roleAdmin)
 # before the first CI apply:
 #
 #   gcloud projects add-iam-policy-binding <PROJECT_ID> \
@@ -18,6 +18,7 @@ locals {
   tf_apply_roles = [
     "roles/serviceusage.serviceUsageAdmin",  # services.tf
     "roles/resourcemanager.projectIamAdmin", # google_project_iam_member
+    "roles/iam.roleAdmin",                   # google_project_iam_custom_role
     "roles/iam.serviceAccountAdmin",         # function, cronjob, pubsub, gcs service accounts and their IAM
     "roles/iam.serviceAccountUser",          # act as function / build service accounts when deploying
     "roles/storage.admin",                   # buckets, bucket IAM, function source zips
