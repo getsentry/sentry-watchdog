@@ -25,6 +25,16 @@ variable "owner" {
   description = "The owner of the project, used for tagging resources and future ownership tracking"
 }
 
+variable "terraformer" {
+  type        = string
+  description = "Terraform apply service account (write)"
+}
+
+variable "terraformer_plan" {
+  type        = string
+  description = "Terraform plan service account (read-only)"
+}
+
 variable "maintainers" {
   type        = list(string)
   description = "The maintainers of the project, have access to impersonate service account to deploy infrastructure"

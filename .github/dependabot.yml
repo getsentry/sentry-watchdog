@@ -1,8 +1,9 @@
 # Dependabot configuration.
 #
-# We run security updates only (no scheduled version-update noise), so every
-# ecosystem below sets open-pull-requests-limit: 0, which disables version-update
-# PRs while leaving Dependabot security updates running.
+# We run security updates only (no scheduled version-update noise) for the
+# function dependencies, so those ecosystems set open-pull-requests-limit: 0,
+# which disables version-update PRs while leaving Dependabot security updates
+# running. GitHub Actions SHA pins get weekly grouped version updates.
 #
 # puppeteer is pinned to v22 in practice: functions/cookie-scanner depends on
 # @themarkup/puppeteer-har, whose peer dependency is puppeteer@^22. A major
@@ -34,3 +35,19 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 0
+
+  # Workflow `uses:` pins. Actions are pinned to full commit SHAs with a
+  # `# vX.Y.Z` trailer; Dependabot keeps both in sync.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

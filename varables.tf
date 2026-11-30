@@ -52,6 +52,16 @@ variable "log_destination" {
   default     = null
 }
 
+variable "terraformer" {
+  type        = string
+  description = "Terraform apply service account (write), used by CI on merge to main"
+}
+
+variable "terraformer_plan" {
+  type        = string
+  description = "Terraform plan service account (read-only), used by CI on pull requests"
+}
+
 variable "maintainers" {
   type        = list(string)
   description = "The maintainers of the project, have access to impersonate service account to deploy infrastructure"

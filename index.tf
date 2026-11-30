@@ -1,12 +1,14 @@
 module "infrastructure" {
   source = "./infrastructure"
 
-  project         = var.project
-  region          = var.region
-  project_id      = var.project_id
-  deploy_sa_email = var.deploy_sa_email
-  owner           = var.owner
-  maintainers     = var.maintainers
+  project          = var.project
+  region           = var.region
+  project_id       = var.project_id
+  deploy_sa_email  = var.deploy_sa_email
+  owner            = var.owner
+  maintainers      = var.maintainers
+  terraformer      = var.terraformer
+  terraformer_plan = var.terraformer_plan
 }
 
 module "functions" {

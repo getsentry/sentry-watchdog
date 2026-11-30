@@ -7,6 +7,10 @@ zone            = "us-west1-b"
 bucket_location = "US-WEST1"
 
 
+# Terraform service accounts used by CI, created by getsentry/security-as-code
+terraformer      = "sentry-watchdog-tf-apply@sac-prod-sa.iam.gserviceaccount.com"
+terraformer_plan = "sentry-watchdog-tf-plan@sac-prod-sa.iam.gserviceaccount.com"
+
 ## optional variables
 
 # Owner of the project, used for tagging resources and future ownership tracking in GCP

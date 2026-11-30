@@ -80,8 +80,24 @@ Besides cloud functions, terraform also creates [Pub/Sub Subscription and topic]
 
 ### Deployement
 
-Update `terraform.tfvars` with your configs, make sure you are auth to GCP, then run the following to deploy the infrastructure and all the cloud functions.
-You may need to re-run terraform apply several times to get everything deployed in place.
+Infrastructure and cloud functions are deployed by GitHub Actions:
+
+| Workflow | Trigger | Identity | Action |
+|----------|---------|----------|--------|
+| [`tf-plan.yaml`](.github/workflows/tf-plan.yaml) | Pull request to `main` | Plan SA (read-only, WIF) | `terraform plan`, posts the diff as a PR comment |
+| [`tf-apply.yaml`](.github/workflows/tf-apply.yaml) | Push to `main` | Apply SA (write, WIF) | `terraform apply -auto-approve` in the `production` environment |
+
+Resources managed outside of this repo:
+
+| Resource | Source |
+|----------|--------|
+| State bucket `sac-prod-tf--sentry-watchdog` | [security-as-code](https://github.com/getsentry/security-as-code) |
+| Service accounts `sentry-watchdog-tf-plan` / `sentry-watchdog-tf-apply` `@sac-prod-sa.iam.gserviceaccount.com` | [security-as-code](https://github.com/getsentry/security-as-code) |
+| Workload Identity Provider (repo variables `WIF_PROVIDER`, `WIF_PLAN_SERVICE_ACCOUNT`, `WIF_APPLY_SERVICE_ACCOUNT`) | [security-as-code](https://github.com/getsentry/security-as-code) |
+
+The project roles for both service accounts are managed in [`infrastructure/terraformer.tf`](infrastructure/terraformer.tf). Because Terraform grants them itself, a project owner has to grant the apply SA those roles once before the first CI apply.
+
+To run Terraform locally, authenticate as the terraformer first, e.g. with [sudo-gcp](https://github.com/getsentry/sudo-gcp) or `eval "$(sac-terraform-auth sentry-watchdog-tf-apply@sac-prod-sa.iam.gserviceaccount.com)"`, then:
 
 ```
 terraform init
