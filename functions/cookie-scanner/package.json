@@ -33,7 +33,7 @@
     "axios": "^1.21.1",
     "lodash.flatten": "^4.4.0",
     "lodash.samplesize": "^4.2.0",
-    "puppeteer": "^22.15.0",
+    "puppeteer": "^25.19.0",
     "stacktrace-js": "^2.0.2",
     "tldts": "^6.1.34",
     "tmp": "^0.2.7",
