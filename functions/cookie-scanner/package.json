@@ -64,6 +64,9 @@
   "overrides": {
     "@themarkup/puppeteer-har": {
       "puppeteer": "$puppeteer"
+    },
+    "chromium-bidi": {
+      "zod": "^4.6.6"
     }
   },
   "config": {
