@@ -2,7 +2,7 @@ import { writeFileSync } from 'fs';
 import sampleSize from 'lodash.samplesize';
 import os from 'os';
 import { join } from 'path';
-import puppeteer, { Browser, Page, PuppeteerLifeCycleEvent, KnownDevices, PuppeteerLaunchOptions } from 'puppeteer';
+import puppeteer, { Browser, Page, PuppeteerLifeCycleEvent, KnownDevices, LaunchOptions } from 'puppeteer';
 import { captureNetwork } from '@themarkup/puppeteer-har';
 import { getDomain, getSubdomain, parse } from 'tldts';
 import { captureBrowserCookies, clearCookiesCache, setupHttpCookieCapture } from './inspectors/cookies';
@@ -55,7 +55,7 @@ const DEFAULT_OPTIONS = {
     ],
     puppeteerExecutablePath: null as string | null,
     extraChromiumArgs: ['--disable-features=TrackingProtection3pcd'] as string[],
-    extraPuppeteerOptions: {} as Partial<PuppeteerLaunchOptions>
+    extraPuppeteerOptions: {} as Partial<LaunchOptions>
 };
 
 const cleanupBeforeClose = async (page: Page) => {
@@ -163,8 +163,8 @@ export const collect = async (inUrl: string, args: CollectorOptions) => {
             height: args.emulateDevice.viewport.height
         },
         executablePath: await chromium.executablePath(),
-        headless: chromium.headless,
-        ignoreHTTPSErrors: true,
+        headless: 'shell' as const,
+        acceptInsecureCerts: true,
         userDataDir
     };
     try {

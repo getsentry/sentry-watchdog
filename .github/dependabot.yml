@@ -5,12 +5,12 @@
 # which disables version-update PRs while leaving Dependabot security updates
 # running. GitHub Actions SHA pins get weekly grouped version updates.
 #
-# puppeteer is pinned to v22 in practice: functions/cookie-scanner depends on
-# @themarkup/puppeteer-har, whose peer dependency is puppeteer@^22. A major
-# puppeteer bump (e.g. 22 -> 25) therefore fails `npm ci` on the peer conflict
-# and breaks the `tsc` build (PuppeteerLaunchOptions was removed in puppeteer
-# v23). We ignore puppeteer major updates until puppeteer-har supports a newer
-# major; puppeteer 22.x patches/minors still flow.
+# puppeteer majors are bumped by hand: functions/cookie-scanner runs puppeteer
+# against the Chromium build from @sparticuz/chromium, so both must move to the
+# same Chrome major together (puppeteer 24.43 / @sparticuz/chromium 148 today).
+# @themarkup/puppeteer-har declares a puppeteer@^22 peer dependency, which an
+# npm `overrides` entry in package.json satisfies with the top-level puppeteer.
+# puppeteer 24.x patches/minors still flow.
 version: 2
 updates:
   - package-ecosystem: "npm"
