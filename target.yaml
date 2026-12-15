@@ -1,3 +1,5 @@
+# Cookie Bounty scope changes must also land in getsentry/marketing-sites and
+# getsentry/skeptic. See AGENTS.md.
 sitemaps:
   - https://sentry.io/sitemap/sitemap-0.xml
   - https://blog.sentry.io/sitemap/sitemap-0.xml
