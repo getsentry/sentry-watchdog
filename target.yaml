@@ -1,18 +1,19 @@
 sitemaps:
   - https://sentry.io/sitemap/sitemap-0.xml
   - https://blog.sentry.io/sitemap/sitemap-0.xml
-  - https://answers.sentry.dev/sitemap/sitemap-0.xml
   # sentry.engineering was merged into blog.sentry.io/engineering/; its sitemap.xml
   # now 308-redirects to an HTML page and breaks XML parsing
   - https://sentry.design/sitemap-0.xml
-  - https://open.sentry.io/sitemap/sitemap-0.xml
-  - https://docs.sentry.io/sitemap.xml
+  # open.sentry.io serves sitemap-index.xml, which points at this urlset
+  - https://open.sentry.io/sitemap-0.xml
 rss:
   - https://sentry.io/changelog/feed.xml
 pages:
   - https://sentry.io/auth/login/
   - https://status.sentry.io
   - https://fsl.software
+  # in scope for the Cookie Bounty; redirects to www.sentry.help
+  - https://help.sentry.io
   # this link wasn't included in rss_feed, including it manually
   - https://sentry.io/changelog
 exclude:

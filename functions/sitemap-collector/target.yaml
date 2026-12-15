@@ -1,17 +1,1 @@
-sitemaps:
-  - https://sentry.io/sitemap/sitemap-0.xml
-  - https://blog.sentry.io/sitemap/sitemap-0.xml
-  # sentry.engineering was merged into blog.sentry.io/engineering/; its sitemap.xml
-  # now 308-redirects to an HTML page and breaks XML parsing
-  - https://sentry.design/sitemap-0.xml
-rss:
-  - https://sentry.io/changelog/feed.xml
-pages:
-  - https://sentry.io/auth/login/
-  - https://status.sentry.io
-  - https://fsl.software
-  # this link wasn't included in rss_feed, including it manually
-  - https://sentry.io/changelog
-exclude:
-  # sentry.io redirects to sentry.io/welcome/ which is included in sitemap, remove it to prevent redirect error
-  - https://sentry.io/
+../../target.yaml
