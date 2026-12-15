@@ -1,3 +1,5 @@
+# Cookie Bounty scope changes must also land in getsentry/marketing-sites and
+# getsentry/skeptic. See AGENTS.md.
 sitemaps:
   - https://sentry.io/sitemap/sitemap-0.xml
   - https://blog.sentry.io/sitemap/sitemap-0.xml
@@ -6,14 +8,13 @@ sitemaps:
   - https://sentry.design/sitemap-0.xml
   # open.sentry.io serves sitemap-index.xml, which points at this urlset
   - https://open.sentry.io/sitemap-0.xml
+  - https://docs.sentry.io/sitemap.xml
 rss:
   - https://sentry.io/changelog/feed.xml
 pages:
   - https://sentry.io/auth/login/
   - https://status.sentry.io
   - https://fsl.software
-  # in scope for the Cookie Bounty; redirects to www.sentry.help
-  - https://help.sentry.io
   # this link wasn't included in rss_feed, including it manually
   - https://sentry.io/changelog
 exclude:
