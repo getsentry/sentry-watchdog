@@ -73,7 +73,7 @@ def retrieve_reports_from_bucket(bucket_name, folder_name):
         logging.error(alert_message)
     else:
         print("All reports found: ", report_count)
-        logging.info("All reports found: ", report_count)
+        logging.info("All reports found: %s", report_count)
     return reports, failed_pages
 
 

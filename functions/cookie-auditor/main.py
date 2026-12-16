@@ -94,8 +94,8 @@ def log_forwarding(data):
         if response.status_code == 200 or response.status_code == 204:
             print("Logs forwarded successfully")
         else:
-            logging.error("Failed to forward logs. Status code:", response.status_code)
-            logging.error("Response content:", response.content)
+            logging.error("Failed to forward logs. Status code: %s", response.status_code)
+            logging.error("Response content: %s", response.content)
 
 
 def combine_reports(bucket_name):
@@ -144,7 +144,7 @@ def retrieve_reports_from_bucket(bucket_name, folder_name):
         logging.error(alert_message)
     else:
         print("All reports found: ", report_count)
-        logging.info("All reports found: ", report_count)
+        logging.info("All reports found: %s", report_count)
     return reports, failed_pages
 
 
