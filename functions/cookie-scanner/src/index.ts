@@ -181,11 +181,6 @@ export const main = functions.http('main', async (rawMessage: functions.Request,
             }
         };
 
-        let pagesToScan: string[] = parsedData.target;
-        let running = 0;
-        const queue = [...pagesToScan];
-        const scanPromises: Promise<void>[] = []; // Track all scan promises
-
         try {
             if (!fs.existsSync(join(os.tmpdir(), customConfig.output.outDir))) {
                 fs.mkdirSync(join(os.tmpdir(), customConfig.output.outDir), { recursive: true });
@@ -200,49 +195,43 @@ export const main = functions.http('main', async (rawMessage: functions.Request,
             throw dirError;
         }
 
-        async function processNext() {
-            while (queue.length > 0 && running < maxConcurrent) {
-                const page = queue.shift()!;
-                running++;
+        // Scan with at most maxConcurrent pages in flight: each worker keeps
+        // taking the next page off the queue until it is empty.
+        const queue: string[] = [...parsedData.target];
 
-                // Create promise for each scan and track it
-                const scanPromise = (async () => {
-                    try {
-                        await scanUrl(page, customConfig);
-                    } catch (error) {
-                        // failure are usually due to network issues, so try again
-                        try {
-                            console.log(`${job_id} Attempting retry scan for: ${page}`);
-                            await scanUrl(page, customConfig);
-                        } catch (retryError) {
-                            Sentry.captureException(`Retry scan failed for ${page}:`, retryError);
-                            console.error(`${job_id} Retry scan failed for ${page}:`, retryError);
-                            logForwarding({
-                                status: 'info',
-                                message: `Retry scan failed`,
-                                timestamp: getRFC3339Date(),
-                                data: {
-                                    job_id: job_id,
-                                    page_url: `${page}`
-                                }
-                            });
-                            failedPages.push(page);
+        async function scanWithRetry(page: string) {
+            try {
+                await scanUrl(page, customConfig);
+            } catch (error) {
+                // failure are usually due to network issues, so try again
+                try {
+                    console.log(`${job_id} Attempting retry scan for: ${page}`);
+                    await scanUrl(page, customConfig);
+                } catch (retryError) {
+                    Sentry.captureException(`Retry scan failed for ${page}:`, retryError);
+                    console.error(`${job_id} Retry scan failed for ${page}:`, retryError);
+                    logForwarding({
+                        status: 'info',
+                        message: `Retry scan failed`,
+                        timestamp: getRFC3339Date(),
+                        data: {
+                            job_id: job_id,
+                            page_url: `${page}`
                         }
-                    } finally {
-                        running--;
-                    }
-                })();
-
-                scanPromises.push(scanPromise);
-                processNext(); // Continue processing next items
+                    });
+                    failedPages.push(page);
+                }
             }
         }
 
-        // Start the processing
-        await processNext();
+        async function worker() {
+            while (queue.length > 0) {
+                await scanWithRetry(queue.shift()!);
+            }
+        }
 
-        // Wait for ALL scan promises to complete
-        await Promise.allSettled(scanPromises);
+        const workerCount = Math.max(1, Math.min(maxConcurrent || 1, queue.length));
+        await Promise.all(Array.from({ length: workerCount }, worker));
 
         console.log(`${job_id} All scans completed, generating aggregate report`);
         const aggregatedReport = await aggregateReports(customConfig);
