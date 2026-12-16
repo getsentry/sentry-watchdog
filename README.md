@@ -86,6 +86,7 @@ Infrastructure and cloud functions are deployed by GitHub Actions:
 |----------|---------|----------|--------|
 | [`tf-plan.yaml`](.github/workflows/tf-plan.yaml) | Pull request to `main` | Plan SA (read-only, WIF) | `terraform plan`, posts the diff as a PR comment |
 | [`tf-apply.yaml`](.github/workflows/tf-apply.yaml) | Push to `main` | Apply SA (write, WIF) | `terraform apply -auto-approve` in the `production` environment |
+| [`test.yaml`](.github/workflows/test.yaml) | Pull request, push to `main` | None | Tests for all three functions (see [Testing](#testing)) |
 
 Resources managed outside of this repo:
 
@@ -126,6 +127,27 @@ terraform apply
 > GCS bucket access: we enabled `uniform_bucket_level_access` for the GCS buckets created by terraform, hence your will need explicit access to the buckets to update it after they are created, being `owner` of the GCP project will not be sufficient. You can either:
 > 1.  Add yourself as `maintainers` in `terraform.tfvars`, which will allow you to impersonate the deployment service account, and use the service account for deployment.
 > 2. Update the terraform and grant yourself explicit access to the GCS buckets.
+
+### Testing
+
+[`test.yaml`](.github/workflows/test.yaml) runs on every pull request, including Dependabot's. It needs no network beyond package installs: browser tests load local fixture pages, and GCS, Pub/Sub and the SIEM webhook are faked with autospecs of the real client classes. If the `tests` check is green, a dependency bump didn't break any of these:
+
+- **cookie-scanner**: `npm ci` (lockfile and peer-dependency conflicts), `tsc` plus a check that the committed `.js`/`.d.ts` in `src/` match a fresh build (that's what gets deployed), a smoke `require` of the entrypoint under plain Node 24, and the Jest suite. The Jest suite includes [`__tests__/handler.ts`](functions/cookie-scanner/__tests__/handler.ts), which runs the deployed `main` handler end to end with a real browser and checks the report it uploads.
+- **cookie-auditor**, **sitemap-collector**: `pip install -r requirements.txt` on Python 3.11 (same as deploy, so it gets the same versions a deploy would), then pytest. That includes loading each function through the Functions Framework and running `sentry_sdk.init` with production options.
+
+Run locally:
+
+```
+cd functions/cookie-scanner && npm ci && node node_modules/puppeteer/install.mjs
+npm run build && npm run test:smoke && npx jest --runInBand
+
+cd functions/cookie-auditor && pip install -r requirements-dev.txt && python -m pytest
+cd functions/sitemap-collector && pip install -r requirements-dev.txt && python -m pytest
+```
+
+If you change any `.ts` in cookie-scanner, run `npm run build` and commit the regenerated `.js`/`.d.ts`, or CI will fail.
+
+Browser tests must not load live sites. Use `launchFixtureBrowser()` and the URLs in [`__tests__/helpers/fixture-hosts.ts`](functions/cookie-scanner/__tests__/helpers/fixture-hosts.ts). That routes any hostname to the local test server, whose fixture routes are in [`config/test-server.js`](functions/cookie-scanner/config/test-server.js).
 
 ### Secrets Management
 Secret is a tricky item, we don't want to hardcode the secret values in Terraform for obvious reasons, but we do want to manage everything else like access in code, hence we take a special approach. We create the secret in Terraform [here](/infrastructure/secrets.tf), but not the value, which will need to be added to GCP Secret Manager after the secret was created by Terraform.
