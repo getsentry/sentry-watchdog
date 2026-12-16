@@ -4,7 +4,6 @@ import { loadEventData } from "../src/helpers/utils";
 import puppeteer from "puppeteer";
 import { defaultPuppeteerBrowserOptions } from "../src/pptr-utils/default";
 import { Global } from "../src/types";
-import { setUpThirdPartyTrackersInspector } from "../src/inspectors/third-party-trackers";
 import { setupBlacklightInspector } from "../src/inspectors/inspector";
 declare var global: Global;
 it("can parse AddEventlistener events", async () => {
@@ -132,20 +131,6 @@ it("can parse FB Pixel tracking events", async () => {
     "This is the default pixel tracking page visits. For example - A person lands on your website pages."
   );
 });
-it.skip("can parse FB Pixel tracking events - live capture", async () => {
-  const browser = await puppeteer.launch(defaultPuppeteerBrowserOptions);
-  const page = (await browser.pages())[0];
-  const rows = [];
-  const url = "https://vogue.com";
-  await setUpThirdPartyTrackersInspector(page, (e) =>
-    rows.push({ message: e })
-  );
-  await page.goto(url, { waitUntil: "networkidle2" });
-  await browser.close();
-  const report = generateReport("fb_pixel_events", rows, null, null);
-  expect(report.map((r) => r.eventName)).toContain("PageView");
-});
-
 it("can parse Google Analytics tracking events", async () => {
   const TEST_DIR = join(__dirname, "test-data", "veteransunited-1.0.3");
   const rawEvents = loadEventData(TEST_DIR);

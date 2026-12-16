@@ -7,6 +7,7 @@
     "build": "tsc",
     "deploy": "npm run build && gcloud functions deploy cookie-scanner",
     "test": "jest",
+    "test:smoke": "node scripts/smoke.cjs",
     "test-server": "node ./config/test-server.js",
     "fix": "run-s fix:*",
     "fix:prettier": "prettier \"src/**/*.ts\" --write",
@@ -78,7 +79,8 @@
     "testPathIgnorePatterns": [
       "shared",
       "stack.js",
-      "test-pages"
+      "test-pages",
+      "helpers"
     ],
     "preset": "ts-jest",
     "moduleNameMapper": {
