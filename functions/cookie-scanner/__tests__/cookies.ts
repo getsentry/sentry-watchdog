@@ -1,20 +1,14 @@
-import puppeteer, { Page } from "puppeteer";
-
-import { defaultPuppeteerBrowserOptions } from "../src/pptr-utils/default";
 import { reportCookieEvents } from "../src/parser";
-import { setupBlacklightInspector } from "../src/inspectors/inspector";
 import { loadEventData } from "../src/helpers/utils";
 import { join } from "path";
 import {
   captureBrowserCookies,
   loadBrowserCookies,
-  setupHttpCookieCapture,
   getJsCookies,
   matchCookiesToEvents,
 } from "../src/inspectors/cookies";
 import { existsSync, mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
-import { getLogger } from "../src/helpers/logger";
 jest.setTimeout(20000);
 
 const PP_TEST_RESULT = [
@@ -496,25 +490,6 @@ it("capture and load resolve filenames with directory separators to the same pat
   }
 });
 
-// FIXME: Make a more robust test page for testing cookies. Relying on a real website that can change is silly.
-it("can capture cookies from the browser, javascript and network requests", async () => {
-  const CAPTURE_TEST_URL = "propublica.org";
-  const CAPTURE_TEST_DIR = join(
-    __dirname,
-    "test-data",
-    `${CAPTURE_TEST_URL}-capture-test`
-  );
-  const browser = await puppeteer.launch(defaultPuppeteerBrowserOptions);
-  const page = (await browser.pages())[0];
-  const logger = getLogger({ outDir: CAPTURE_TEST_DIR, quiet: true });
-  const PAGE_URL = `https://www.propublica.org`;
-  await setupBlacklightInspector(page, (e) => logger.warn(e));
-  await setupHttpCookieCapture(page, (e) => logger.warn(e));
-  await page.goto(PAGE_URL, { waitUntil: "networkidle2" });
-  await captureBrowserCookies(page, CAPTURE_TEST_DIR);
-  expect(existsSync(join(CAPTURE_TEST_DIR, "browser-cookies.json"))).toBe(true);
-  await browser.close();
-});
 // This test doesnt work because the number of cookies might change
 it("can match blacklight cookie events to those stored by the browser", async () => {
   const TEST_URL = "propublica.org";

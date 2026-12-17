@@ -1,24 +1,30 @@
-import { launch, KnownDevices } from "puppeteer";
-import { defaultPuppeteerBrowserOptions } from "../src/pptr-utils/default";
+import { KnownDevices } from "puppeteer";
 import { setupSessionRecordingInspector } from "../src/inspectors/session-recording";
 import { autoScroll } from "../src/pptr-utils/interaction-utils";
-import { BlacklightEvent } from "../src/types";
+import { SessionRecordingEvent } from "../src/types";
+import { FIXTURE_URL, launchFixtureBrowser } from "./helpers/fixture-hosts";
 
-jest.setTimeout(30000); // This is a long-running test
+// handler.ts doesn't cover this: aggregateReports drops session_recorders
+// (the report is an object, not an array), so this is the only check.
+jest.setTimeout(30000);
 it("checks network requests for known session recorders", async () => {
-  const browser = await launch({
-    ...defaultPuppeteerBrowserOptions,
-    headless: true,
-  });
+  const browser = await launchFixtureBrowser();
 
-  const page = (await browser.pages())[0];
-  await page.emulate(KnownDevices["iPhone 13 Mini"]);
-  const rows: BlacklightEvent[] = [];
-  await setupSessionRecordingInspector(page, (e) => rows.push(e));
-  await page.goto(`https://www.hotjar.com`, {
-    waitUntil: "networkidle2",
-  });
-  await autoScroll(page);
-  await browser.close();
-  expect(rows.length).toBeGreaterThan(0);
+  try {
+    const page = (await browser.pages())[0];
+    await page.emulate(KnownDevices["iPhone 13 Mini"]);
+    const rows: SessionRecordingEvent[] = [];
+    await setupSessionRecordingInspector(page, (e) =>
+      rows.push(e as SessionRecordingEvent)
+    );
+    await page.goto(FIXTURE_URL, { waitUntil: "networkidle2" });
+    await autoScroll(page);
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows[0].type).toBe("SessionRecording");
+    expect(rows.map((r) => r.matches).flat()).toContain("static.hotjar.com");
+    expect(rows[0].url).toBe("static.hotjar.com/watchdog-noop.js");
+  } finally {
+    await browser.close();
+  }
 });

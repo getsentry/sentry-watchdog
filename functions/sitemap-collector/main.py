@@ -50,8 +50,8 @@ def log_forwarding(data):
         if response.status_code == 200 or response.status_code == 204:
             print("Logs forwarded successfully")
         else:
-            logging.error("Failed to forward logs. Status code:", response.status_code)
-            logging.error("Response content:", response.content)
+            logging.error("Failed to forward logs. Status code: %s", response.status_code)
+            logging.error("Response content: %s", response.content)
 
 
 def get_pages_from_site(sitemaps):

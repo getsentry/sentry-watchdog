@@ -1,0 +1,115 @@
+name: Tests
+
+# Gate for dependency bumps (Dependabot) and code changes alike: every job
+# runs offline against local fixtures, so a red run means the change broke
+# something, not that a website changed. Make the `tests` job a required
+# status check on main.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cookie-scanner:
+    name: cookie-scanner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: functions/cookie-scanner
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Same major as the nodejs24 Cloud Run functions runtime.
+          node-version-file: functions/cookie-scanner/.nvmrc
+          cache: npm
+          cache-dependency-path: functions/cookie-scanner/package-lock.json
+
+      # Fails on lockfile drift and peer-dependency conflicts, like the
+      # Cloud Build step that runs at deploy time.
+      - name: npm ci
+        run: npm ci
+
+      # npm may skip puppeteer's postinstall; fetch its pinned Chrome
+      # explicitly. (The handler test uses the real @sparticuz/chromium.)
+      - name: Install Puppeteer's Chrome
+        run: node node_modules/puppeteer/install.mjs
+
+      # The compiled .js next to each .ts is committed and is what gets
+      # deployed, so it has to match what the current sources and
+      # dependencies compile to.
+      - name: Type-check and verify committed build output
+        run: |
+          npm run build
+          if [ -n "$(git status --porcelain -- src)" ]; then
+            echo "::error::Committed build output in functions/cookie-scanner/src is out of date. Run 'npm run build' in functions/cookie-scanner and commit the result."
+            git status --porcelain -- src
+            exit 1
+          fi
+
+      - name: Smoke-load the deployed entrypoint
+        run: npm run test:smoke
+
+      - name: Jest
+        run: npx jest --runInBand
+
+  python:
+    name: ${{ matrix.function }}
+    strategy:
+      fail-fast: false
+      matrix:
+        function:
+          - cookie-auditor
+          - sitemap-collector
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: functions/${{ matrix.function }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # Same as the python311 Cloud Run functions runtime (the module default).
+          python-version: "3.11"
+
+      # requirements.txt is what Cloud Build installs at deploy time, so this
+      # tests the exact versions a deploy would get.
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: pytest
+        run: python -m pytest -v
+
+  # Single required check that covers every job above.
+  tests:
+    name: tests
+    if: always()
+    needs:
+      - cookie-scanner
+      - python
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        env:
+          SCANNER: ${{ needs.cookie-scanner.result }}
+          PYTHON: ${{ needs.python.result }}
+        run: |
+          echo "cookie-scanner: $SCANNER, python: $PYTHON"
+          [ "$SCANNER" = success ] && [ "$PYTHON" = success ]

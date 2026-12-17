@@ -1,73 +1,50 @@
-import puppeteer from "puppeteer";
-import { defaultPuppeteerBrowserOptions } from "../src/pptr-utils/default";
 import { setUpThirdPartyTrackersInspector } from "../src/inspectors/third-party-trackers";
 import { generateReport } from "../src/parser";
 import { getDomain } from "tldts";
+import {
+  FIRST_PARTY,
+  FIXTURE_URL,
+  launchFixtureBrowser,
+} from "./helpers/fixture-hosts";
 
-jest.setTimeout(50000);
-it("captures requests that match the easyprivacy list ", async () => {
-  const browser = await puppeteer.launch(defaultPuppeteerBrowserOptions);
-  const page = (await browser.pages())[0];
-  const rows = [];
-  await setUpThirdPartyTrackersInspector(page, (e) =>
-    rows.push({ message: e })
-  );
-  await page.goto(`https://jetblue.com`, { waitUntil: "networkidle2" });
-  await browser.close();
-  const output = await generateReport(
-    "third_party_trackers",
-    rows,
-    null,
-    "jetblue.com"
-  );
-  expect(rows.length).toBeGreaterThan(0);
-  const allDomains = new Set();
-  rows.map((r) => allDomains.add(getDomain(r.message.url)));
-  const tpDomains = new Set();
-  output.map((r) => tpDomains.add(getDomain(r.url)));
-  expect(allDomains.has("jetblue.com")).toBe(true);
-  expect(tpDomains.has("jetblue.com")).toBe(false);
-});
+// The fixture page loads Google Analytics and Hotjar (routed to the local test
+// server) plus a first-party /matomo.js, so these exercise the real
+// blocklists and @cliqz/adblocker without the internet. handler.ts checks the
+// same page end to end (redirects included); this pins down the list details.
 
-it("considers the first party domain to be the domain set after any redirects ", async () => {
-  const browser = await puppeteer.launch(defaultPuppeteerBrowserOptions);
-  const page = (await browser.pages())[0];
-  const rows = [];
-  await setUpThirdPartyTrackersInspector(page, (e) =>
-    rows.push({ message: e })
-  );
-  await page.goto(`https://nyt.com`, { waitUntil: "networkidle2" });
-  await browser.close();
-  const output = await generateReport(
-    "third_party_trackers",
-    rows,
-    null,
-    "nytimes.com"
-  );
-  expect(rows.length).toBeGreaterThan(0);
-  const allDomains = new Set();
-  rows.map((r) => allDomains.add(getDomain(r.message.url)));
-  const tpDomains = new Set();
-  output.map((r) => tpDomains.add(getDomain(r.url)));
-  expect(allDomains.has("nytimes.com")).toBe(true);
-  expect(tpDomains.has("nytimes.com")).toBe(false);
-});
+const visit = async (url: string) => {
+  const browser = await launchFixtureBrowser();
+  try {
+    const page = (await browser.pages())[0];
+    const rows = [];
+    await setUpThirdPartyTrackersInspector(page, (e) =>
+      rows.push({ message: e })
+    );
+    await page.goto(url, { waitUntil: "networkidle2" });
+    return rows;
+  } finally {
+    await browser.close();
+  }
+};
 
-it("does not include any analytics that might be hosted by the first party ", async () => {
-  const browser = await puppeteer.launch(defaultPuppeteerBrowserOptions);
-  const page = (await browser.pages())[0];
-  const rows = [];
-  await setUpThirdPartyTrackersInspector(page, (e) =>
-    rows.push({ message: e })
+const domainsOf = (urls: string[]) => new Set(urls.map((u) => getDomain(u)));
+
+jest.setTimeout(30000);
+
+it("reports easyprivacy matches and drops first-party analytics", async () => {
+  const rows = await visit(FIXTURE_URL);
+
+  // The inspector sees every blocklisted request, first-party /matomo.js included...
+  expect(domainsOf(rows.map((r) => r.message.url))).toEqual(
+    new Set([FIRST_PARTY, "google-analytics.com", "hotjar.com"])
   );
-  await page.goto(`https://eff.org`, { waitUntil: "networkidle2" });
-  await browser.close();
-  const output = await generateReport(
-    "third_party_trackers",
-    rows,
-    null,
-    "eff.org"
+  // ...but the report keeps only the third-party ones.
+  const output = generateReport("third_party_trackers", rows, null, FIRST_PARTY);
+  expect(domainsOf(output.map((r) => r.url))).toEqual(
+    new Set(["google-analytics.com", "hotjar.com"])
   );
-  expect(rows.length).toBeGreaterThan(0);
-  expect(output.length).toBe(0);
+  const ga = output.find((r) => getDomain(r.url) === "google-analytics.com");
+  expect(ga.type).toBe("TrackingRequest");
+  expect(ga.data.listName).toBe("easyprivacy.txt");
+  expect(ga.data.filter).toContain("google-analytics.com");
 });

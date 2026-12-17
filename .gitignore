@@ -86,6 +86,8 @@ dist
 !__tests__/test-data/veteransunited-1.0.3/*
 !__tests__/test-pages/*
 !__tests__/test-pages/js-instrument/*
+# cookie-scanner test fixtures (the root-anchored rules above don't reach functions/)
+!functions/cookie-scanner/__tests__/test-pages/*.html
 
 # Python
 __pycache__/

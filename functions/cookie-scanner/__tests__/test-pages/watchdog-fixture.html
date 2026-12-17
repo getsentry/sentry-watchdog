@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Watchdog fixture</title>
+    <!--
+      Deterministic stand-in for a real site. Tests launch Chromium with
+      --host-resolver-rules mapping every hostname to the local test server
+      (see __tests__/helpers/fixture-hosts.ts), so the "third-party" hosts
+      below never touch the internet but still look third-party to the
+      blocklists, the session-recorder list, and tldts. Script URLs are
+      protocol-relative because the test server only speaks HTTP.
+    -->
+    <script>
+      document.cookie = "fp_js_cookie=1; path=/";
+    </script>
+    <!-- matches easyprivacy `||google-analytics.com^$third-party` -->
+    <script src="//www.google-analytics.com:8125/watchdog-noop.js"></script>
+    <!-- matches SESSION_RECORDERS_LIST `static.hotjar.com` (and easyprivacy `||hotjar.com^$third-party`) -->
+    <script src="//static.hotjar.com:8125/watchdog-noop.js"></script>
+    <!-- first-party analytics: matches easyprivacy `/matomo.js` but must be filtered out as first party -->
+    <script src="/matomo.js"></script>
+  </head>
+  <body>
+    <h1>Watchdog fixture</h1>
+    <a href="/watchdog-fixture.html">self</a>
+    <a href="http://www.example-social.test:8125/profile">social</a>
+  </body>
+</html>

@@ -1,4 +1,3 @@
-import { collect } from "../src/collector";
 import { Global } from "../src/types";
 import puppeteer from "puppeteer";
 import { defaultPuppeteerBrowserOptions } from "../src/pptr-utils/default";
@@ -98,46 +97,4 @@ it("can get social links", async () => {
   const links = dedupLinks(dupeLinks);
   expect(getSocialLinks(links)).toEqual(SOCIAL_LINKS);
   await browser.close();
-});
-jest.setTimeout(15000);
-it.skip("Considers first party domains to be those from the domain requested or the domain of the page loaded after redirects", async () => {
-  const URL = "https://nyt.com";
-  const response = await collect(URL, {
-    numPages: 1,
-    defaultWaitUntil: "domcontentloaded",
-  });
-  expect(response.hosts.requests.first_party.includes("nyt.com")).toBe(true);
-  expect(response.hosts.requests.first_party.includes("nytimes.com")).toBe(
-    true
-  );
-  expect(
-    response.hosts.requests.third_party.some((p) => p.includes("nytimes.com"))
-  ).toBe(false);
-});
-
-it.skip("If a user enters a url with a subdomain blacklight will only browse to other pages in that subdomain", async () => {
-  const URL = "https://jobs.theguardian.com";
-  const response = await collect(URL, {
-    numPages: 1,
-    defaultWaitUntil: "domcontentloaded",
-  });
-  expect(
-    response.browsing_history.some((p) =>
-      p.includes("https://jobs.theguardian.com")
-    )
-  ).toBe(true);
-  expect(
-    response.browsing_history.some((p) => p.includes("https://theguardian.com"))
-  ).toBe(false);
-});
-
-it.skip("only exception to the subdomain rule is www", async () => {
-  const URL = "https://www.themarkup.org";
-  const response = await collect(URL, {
-    numPages: 1,
-    defaultWaitUntil: "domcontentloaded",
-  });
-  expect(
-    response.browsing_history.some((p) => p.includes("https://themarkup.org"))
-  ).toBe(true);
 });
