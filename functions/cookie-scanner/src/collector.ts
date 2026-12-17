@@ -58,6 +58,19 @@ const DEFAULT_OPTIONS = {
     extraPuppeteerOptions: {} as Partial<LaunchOptions>
 };
 
+// @sparticuz/chromium unpacks its binary into /tmp on the first
+// executablePath() call. Concurrent scans that call it while the file is still
+// being written get a path they can't launch yet (spawn ETXTBSY), so unpack
+// once and share the result. A failed unpack is retried by the next caller.
+let chromiumPath: Promise<string> | undefined;
+const getChromiumPath = (): Promise<string> => {
+    chromiumPath ??= chromium.executablePath().catch(error => {
+        chromiumPath = undefined;
+        throw error;
+    });
+    return chromiumPath;
+};
+
 const cleanupBeforeClose = async (page: Page) => {
     try {
         // Clear all listeners
@@ -162,7 +175,7 @@ export const collect = async (inUrl: string, args: CollectorOptions) => {
             width: args.emulateDevice.viewport.width,
             height: args.emulateDevice.viewport.height
         },
-        executablePath: await chromium.executablePath(),
+        executablePath: await getChromiumPath(),
         headless: 'shell' as const,
         acceptInsecureCerts: true,
         userDataDir
