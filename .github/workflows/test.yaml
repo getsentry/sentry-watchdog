@@ -89,8 +89,8 @@ jobs:
           # Same as the python311 Cloud Run functions runtime (the module default).
           python-version: "3.11"
 
-      # requirements.txt is what Cloud Build installs at deploy time, with
-      # the same open version ranges, so this resolves what a deploy would.
+      # requirements.txt is what Cloud Build installs at deploy time, so this
+      # tests the exact versions a deploy would get.
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 

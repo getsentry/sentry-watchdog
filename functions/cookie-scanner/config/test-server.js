@@ -4,25 +4,24 @@ var path = require("path");
 
 var TEST_PAGES = path.join(__dirname, "..", "__tests__/test-pages");
 
-// Fixture routes for the deterministic (no-internet) tests. Tests map every
+// Fixture support for the deterministic (no-internet) tests. Tests map every
 // hostname to this server with Chromium's --host-resolver-rules, so the Host
-// header decides which "site" a request belongs to.
+// header decides which "site" a request belongs to. The fixture files
+// themselves (watchdog-fixture.html, matomo.js, ...) are served statically.
 
-// First-party page that also sets an HTTP cookie (exercises Cookie.HTTP capture).
-app.get("/watchdog-fixture", function (req, res) {
-  res.cookie("fp_http_cookie", "1", { path: "/" });
-  res.sendFile(path.join(TEST_PAGES, "watchdog-fixture.html"));
-});
-
-// First-party analytics script name that easyprivacy matches (`/matomo.js`).
-app.get("/matomo.js", function (req, res) {
-  res.sendFile(path.join(TEST_PAGES, "watchdog-noop.js"));
+// The fixture page also sets an HTTP cookie (exercises Cookie.HTTP capture).
+app.use(function (req, res, next) {
+  if (req.path === "/watchdog-fixture.html") {
+    res.cookie("fp_http_cookie", "1", { path: "/" });
+  }
+  next();
 });
 
 // Cross-domain redirect: lands on www.watchdog-fixture.test.
 app.get("/watchdog-redirect", function (req, res) {
-  res.redirect(302, "http://www.watchdog-fixture.test:8125/watchdog-fixture");
+  res.redirect(302, "http://www.watchdog-fixture.test:8125/watchdog-fixture.html");
 });
 
 app.use(express.static(TEST_PAGES));
-app.listen(8125);
+// Loopback only: the fixtures need nothing else, so don't expose them on the network.
+app.listen(8125, "127.0.0.1");

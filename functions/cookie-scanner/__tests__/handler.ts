@@ -25,10 +25,12 @@ let tmpDir: string;
 let handler: (req: any, res: any) => Promise<void>;
 
 beforeAll(() => {
-    // index.ts writes scan output under os.tmpdir(); isolate it per run so
-    // aggregateReports only sees this test's reports.
+    // index.ts writes scan output under os.tmpdir(), and aggregateReports
+    // reads every report there, so give each run its own directory. Mock
+    // os.tmpdir() itself: setting process.env.TMPDIR only changes Jest's
+    // per-file copy of the environment, not the one Node's os module reads.
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'watchdog-handler-'));
-    process.env.TMPDIR = tmpDir;
+    jest.doMock('os', () => ({ ...jest.requireActual('os'), tmpdir: () => tmpDir }));
     process.env.AGGREGATE_REPORTS_BUCKET = 'test-bucket';
     delete process.env.LOG_DESTINATION;
     delete process.env.SENTRY_DSN;
@@ -165,9 +167,8 @@ it('scans a chunk, records failed pages, and uploads the aggregated report', asy
     // redirected page, where collect() has to treat the post-redirect domain
     // as the first party.
     const filters = Object.keys(result.third_party_trackers);
-    expect(filters.some(f => f.includes('google-analytics.com'))).toBe(true);
-    expect(filters.some(f => f.includes('hotjar.com'))).toBe(true);
-    expect(filters.some(f => f.includes('matomo'))).toBe(false);
+    expect(filters).toEqual(expect.arrayContaining([expect.stringContaining('google-analytics.com'), expect.stringContaining('hotjar.com')]));
+    expect(filters).not.toEqual(expect.arrayContaining([expect.stringContaining('matomo')]));
     for (const pages of sortedValues(result.third_party_trackers)) {
         expect(pages).toEqual(scannedPages);
     }

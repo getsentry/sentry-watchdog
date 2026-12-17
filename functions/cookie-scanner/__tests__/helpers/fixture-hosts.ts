@@ -8,7 +8,7 @@ import { defaultPuppeteerBrowserOptions } from '../../src/pptr-utils/default';
 export const HOST_RESOLVER_ARG = '--host-resolver-rules=MAP * 127.0.0.1, EXCLUDE localhost';
 
 export const FIRST_PARTY = 'watchdog-fixture.test';
-export const FIXTURE_URL = `http://www.${FIRST_PARTY}:8125/watchdog-fixture`;
+export const FIXTURE_URL = `http://www.${FIRST_PARTY}:8125/watchdog-fixture.html`;
 export const REDIRECT_URL = 'http://redirect-source.test:8125/watchdog-redirect';
 // Chromium refuses port 1 outright (net::ERR_UNSAFE_PORT), so this fails fast
 // and deterministically, exercising the handler's retry + failed_pages path.
